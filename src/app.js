@@ -59,7 +59,7 @@ async function createApp(config) {
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-        imgSrc: ["'self'", 'data:'],
+        imgSrc: ["'self'", 'data:', 'https://ik.imagekit.io'],
         connectSrc: ["'self'"],
         formAction: ["'self'", 'https://accounts.google.com'],
         frameAncestors: ["'none'"],

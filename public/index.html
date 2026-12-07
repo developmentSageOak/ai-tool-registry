@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sage Oak AI Tools</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/dashboard.css">
 <script src="/dashboard.js" defer></script>
 </head>
 <body>
-<header class="band">
+<header class="band hero">
   <div class="wrap">
-    <div class="brandrow"><img src="/logo.png" alt="Sage Oak Charter Schools" id="logo"><span id="logoText" hidden>Sage Oak Charter Schools</span></div>
+    <div class="brandrow"><img src="https://ik.imagekit.io/n5btsbywg/icons/17_SageOak_Brand_Logo_FNL_primary_white.png?tr=w-240" alt="Sage Oak Charter Schools" id="logo"><span id="logoText" hidden>Sage Oak Charter Schools</span></div>
     <div class="top">
       <div>
         <h1 id="pageTitle">Which AI tools can I use at Sage Oak?</h1>
@@ -49,15 +49,15 @@
 
 <section class="band">
   <div class="wrap cols">
-    <div>
+    <div class="card">
       <h2>Not approved</h2>
       <ul id="notApproved"></ul>
     </div>
-    <div>
+    <div class="card">
       <h2>Being reviewed</h2>
       <ul id="reviewing"></ul>
     </div>
-    <div>
+    <div class="card">
       <h2>Ask for a new tool</h2>
       <ol class="steps" id="steps"></ol>
       <p class="muted small" id="requestNote"></p>
@@ -67,17 +67,19 @@
 
 <section class="band notop" id="limitedSection">
   <div class="wrap">
+    <div class="card">
     <h2>Approved for specific groups</h2>
     <p class="muted measure" id="limitedIntro"></p>
     <div class="scroll"><table><thead><tr><th>Tool</th><th>Who has access</th><th>What it's for</th></tr></thead><tbody id="limited"></tbody></table></div>
-  </div>
+  </div></div>
 </section>
 
 <section class="band notop">
   <div class="wrap">
+    <div class="card">
     <h2>Every role at a glance</h2>
     <div class="scroll"><table id="matrix"></table></div>
-  </div>
+  </div></div>
 </section>
 
 <footer class="band">
