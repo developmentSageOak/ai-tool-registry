@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sage Oak AI Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/dashboard.css">
+<script src="/dashboard.js" defer></script>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="brandrow"><img src="/logo.png" alt="Sage Oak Charter Schools" id="logo"><span id="logoText" hidden>Sage Oak Charter Schools</span></div>
+    <div class="top">
+      <div>
+        <h1 id="pageTitle">Which AI tools can I use at Sage Oak?</h1>
+        <p id="intro"></p>
+      </div>
+      <div class="meta">
+        <span class="draft" id="badge" hidden></span>
+        <span class="live" id="live" aria-live="polite"><i></i><span id="liveText">Connecting…</span></span>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Choose your role" id="tabs"></div>
+  </div>
+</header>
+
+<section class="band field">
+  <div class="wrap grid">
+    <article class="pass" aria-live="polite" role="tabpanel" id="pass">
+      <div class="passhead">
+        <div><h2 id="passTitle"></h2><small id="passWho"></small></div>
+        <div class="hole" aria-hidden="true"></div>
+      </div>
+      <div id="passTools"></div>
+      <p class="passnote" id="passNote"></p>
+    </article>
+    <div class="rules">
+      <h2>What data can go in</h2>
+      <div class="rule"><i class="dot g"></i><div><b>OK in approved tools.</b> <span id="dataOk"></span></div></div>
+      <div class="rule"><i class="dot"></i><div><b>Remove identifying details first.</b> <span id="dataRedact"></span></div></div>
+      <div class="rule"><i class="dot r"></i><div><b>Never enter, in any tool.</b> <span id="dataNever"></span></div></div>
+      <p class="note" id="dataNote"></p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap cols">
+    <div>
+      <h2>Not approved</h2>
+      <ul id="notApproved"></ul>
+    </div>
+    <div>
+      <h2>Being reviewed</h2>
+      <ul id="reviewing"></ul>
+    </div>
+    <div>
+      <h2>Ask for a new tool</h2>
+      <ol class="steps" id="steps"></ol>
+      <p class="muted small" id="requestNote"></p>
+    </div>
+  </div>
+</section>
+
+<section class="band notop" id="limitedSection">
+  <div class="wrap">
+    <h2>Approved for specific groups</h2>
+    <p class="muted measure" id="limitedIntro"></p>
+    <div class="scroll"><table><thead><tr><th>Tool</th><th>Who has access</th><th>What it's for</th></tr></thead><tbody id="limited"></tbody></table></div>
+  </div>
+</section>
+
+<section class="band notop">
+  <div class="wrap">
+    <h2>Every role at a glance</h2>
+    <div class="scroll"><table id="matrix"></table></div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap"><span id="footer"></span> <span id="updated"></span></div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin | Sage Oak AI Tool Registry</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/admin/admin.css">
+<script src="/admin/admin.js" defer></script>
+</head>
+<body>
+<header class="adminbar">
+  <a class="brand" href="#/tools">AI Tool Registry <span>Admin</span></a>
+  <nav id="nav">
+    <a href="#/tools" data-v="tools">Tools</a>
+    <a href="#/page" data-v="page">Page text</a>
+    <a href="#/roles" data-v="roles" data-admin>Roles</a>
+    <a href="#/users" data-v="users" data-admin>Users</a>
+    <a href="#/activity" data-v="activity">Activity</a>
+    <a href="#/import" data-v="import" data-admin>Import</a>
+  </nav>
+  <div class="who">
+    <a href="/" target="_blank" rel="noopener">View dashboard ↗</a>
+    <span id="me"></span>
+    <button class="link" id="logout">Sign out</button>
+  </div>
+</header>
+<main id="view" class="adminmain"></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in | Sage Oak AI Tool Registry</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/admin/admin.css">
+<script src="/login.js" defer></script>
+</head>
+<body class="loginpage">
+<main class="logincard">
+  <h1>AI Tool Registry</h1>
+  <p class="muted">Sage Oak Charter Schools</p>
+  <a class="btn google" id="google" href="/auth/google" hidden>Sign in with Google</a>
+  <p class="or" id="or" hidden>or, for registry admins</p>
+  <form id="form">
+    <label>Email <input type="email" name="email" autocomplete="username" required></label>
+    <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit">Sign in</button>
+    <p class="error" id="error" role="alert"></p>
+  </form>
+</main>
+</body>
+</html>
