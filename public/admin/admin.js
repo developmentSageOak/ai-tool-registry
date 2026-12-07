@@ -274,20 +274,45 @@
   }
 
   // ---------- Import ----------
+  function importResult(out, r) {
+    out.replaceChildren(el('p', { text: `Added ${r.created}, updated ${r.updated}, unchanged ${r.unchanged}.` }), el('pre', { text: r.names.join('\n') || 'No changes.' }));
+  }
+
   async function importView() {
+    const fileOut = el('div');
+    const fileInput = el('input', { type: 'file', accept: '.json,application/json', id: 'importFile' });
+    const fileBtn = el('button', { class: 'primary', type: 'button', text: 'Import file', onclick: async () => {
+      const f = fileInput.files[0];
+      if (!f) return toast('Choose the export file first', true);
+      if (f.size > 5 * 1024 * 1024) return toast('That file is larger than 5 MB', true);
+      let body;
+      try { body = JSON.parse(await f.text()); } catch { return toast('That file is not valid JSON', true); }
+      const count = Array.isArray(body) ? body.length : (body?.tasks || []).length;
+      if (!confirm(`Import ${count} ClickUp tasks from ${f.name}? IT fields (status, vendor, data and privacy, licensing, links, notes) will be overwritten with the file's values. Staff dashboard fields and role access are not touched.`)) return;
+      fileBtn.disabled = true; fileOut.replaceChildren(el('p', { class: 'muted', text: 'Importing…' }));
+      try { importResult(fileOut, await api('/import/file', { method: 'POST', body })); }
+      catch (e) { fileOut.replaceChildren(el('p', { class: 'error', text: e.message })); }
+      finally { fileBtn.disabled = false; }
+    } });
+
     const out = el('div');
-    const btn = el('button', { class: 'primary', type: 'button', text: 'Import from ClickUp now', disabled: !meta.clickupImport, onclick: async () => {
+    const btn = el('button', { type: 'button', text: 'Import from ClickUp now', disabled: !meta.clickupImport, onclick: async () => {
       if (!confirm('Pull every task from the ClickUp AI Tool Registry list? IT fields (status, vendor, data and privacy, licensing, links, notes) will be overwritten with ClickUp values. Staff dashboard fields and role access are not touched.')) return;
       btn.disabled = true; out.replaceChildren(el('p', { class: 'muted', text: 'Importing…' }));
-      try {
-        const r = await api('/import/clickup', { method: 'POST' });
-        out.replaceChildren(el('p', { text: `Added ${r.created}, updated ${r.updated}, unchanged ${r.unchanged}.` }), el('pre', { text: r.names.join('\n') || 'No changes.' }));
-      } catch (e) { out.replaceChildren(el('p', { class: 'error', text: e.message })); } finally { btn.disabled = false; }
+      try { importResult(out, await api('/import/clickup', { method: 'POST' })); }
+      catch (e) { out.replaceChildren(el('p', { class: 'error', text: e.message })); } finally { btn.disabled = false; }
     } });
+
     view.replaceChildren(el('h1', { text: 'Import from ClickUp' }),
       el('div', { class: 'panel' },
-        el('p', { text: 'Copies the ClickUp list into this registry, matching on the ClickUp task. New ClickUp tasks are added as hidden from the dashboard until you turn them on.' }),
-        meta.clickupImport ? null : el('p', { class: 'error', text: 'Set CLICKUP_API_TOKEN in Railway to turn this on.' }),
+        el('h2', { text: 'From a file' }),
+        el('p', { text: 'Upload a ClickUp export file (.json). Tools are matched on their ClickUp task. New tasks are added as hidden from the dashboard until you turn them on. No ClickUp connection is needed.' }),
+        el('p', {}, el('label', { for: 'importFile', class: 'sr-only', text: 'Export file' }), fileInput),
+        fileBtn, fileOut),
+      el('div', { class: 'panel' },
+        el('h2', { text: 'Directly from ClickUp' }),
+        el('p', { text: 'Pulls the list straight from ClickUp. Needs CLICKUP_API_TOKEN set in Railway.' }),
+        meta.clickupImport ? null : el('p', { class: 'muted', text: 'Off: no ClickUp token is set. Use the file import above.' }),
         btn, out));
   }
 

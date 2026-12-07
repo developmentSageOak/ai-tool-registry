@@ -2,7 +2,7 @@
 // Fills IT fields (status, vendor, data/privacy, licensing, links, notes) by matching ClickUp task id.
 // Staff dashboard fields (public name, description, role access) are never overwritten.
 
-const { FIELDS, STATUSES, cleanToolInput } = require('./fields');
+const { FIELDS, STATUSES, cleanToolInput, ValidationError } = require('./fields');
 
 const IMPORT_KEYS = ['name', 'status', 'it_notes', ...FIELDS.filter((f) => f.clickup).map((f) => f.key)];
 
@@ -18,6 +18,8 @@ function readCustomField(cf) {
   const opts = cf.type_config?.options || [];
   switch (cf.type) {
     case 'drop_down': {
+      // Exported files may already hold the resolved option, e.g. { id, name }.
+      if (typeof v === 'object' && !Array.isArray(v)) return typeof v.name === 'string' ? v.name : null;
       // Newer dropdowns store the option id; older ones store the option's orderindex.
       const byId = opts.find((o) => o.id === v);
       if (byId) return byId.name;
@@ -25,14 +27,16 @@ function readCustomField(cf) {
       return byIndex ? byIndex.name : null;
     }
     case 'labels':
-      return (Array.isArray(v) ? v : []).map((id) => opts.find((o) => o.id === id)?.label).filter(Boolean);
+      return (Array.isArray(v) ? v : [])
+        .map((x) => (x && typeof x === 'object' ? x.label : opts.find((o) => o.id === x)?.label))
+        .filter((x) => typeof x === 'string' && x);
     case 'date':
       return toPacificDate(v);
     case 'currency':
     case 'number':
       return Number.isFinite(Number(v)) ? Number(v) : null;
     default:
-      return typeof v === 'string' ? v : String(v);
+      return typeof v === 'string' ? v : (typeof v === 'object' ? null : String(v));
   }
 }
 
@@ -54,8 +58,9 @@ function mapTask(task) {
     if (f.type === 'select' && v !== null && !f.options.includes(v)) v = null;
     out[f.key] = v ?? (f.type === 'multi' ? [] : null);
   }
-  out.status = normalizeStatus(task.status?.status) || normalizeStatus(byName['Approval Status'] && readCustomField(byName['Approval Status'])) || 'Unverified';
-  const notes = task.markdown_description || task.text_content || task.description || '';
+  const taskStatus = typeof task.status === 'string' ? task.status : task.status?.status;
+  out.status = normalizeStatus(taskStatus) || normalizeStatus(byName['Approval Status'] && readCustomField(byName['Approval Status'])) || 'Unverified';
+  const notes = [task.markdown_description, task.text_content, task.description].find((x) => typeof x === 'string' && x) || '';
   out.it_notes = notes.trim() || null;
   return cleanToolInput(out, { partial: true });
 }
@@ -73,7 +78,7 @@ async function fetchListTasks({ token, listId, fetchImpl = fetch }) {
   return tasks;
 }
 
-async function importTasks(db, registry, tasks, user) {
+async function importTasks(db, registry, tasks, user, source = 'ClickUp import') {
   const summary = { created: 0, updated: 0, unchanged: 0, names: [] };
   await registry.withTx(async (client) => {
     for (const task of tasks) {
@@ -99,10 +104,30 @@ async function importTasks(db, registry, tasks, user) {
       summary.names.push(`~ ${values.name} (${changed.join(', ')})`);
     }
     await registry.audit(client, user, 'import', 'tool', null,
-      `ClickUp import: ${summary.created} added, ${summary.updated} updated, ${summary.unchanged} unchanged`, { details: summary.names });
+      `${source}: ${summary.created} added, ${summary.updated} updated, ${summary.unchanged} unchanged`, { details: summary.names });
   });
   if (summary.created || summary.updated) await db.notifyChanged('import');
   return summary;
+}
+
+// Check an uploaded export file before importing it. Accepts { tasks: [...] } or a bare array of tasks.
+function parseExportFile(body) {
+  const tasks = Array.isArray(body) ? body : body?.tasks;
+  if (!Array.isArray(tasks) || !tasks.length) throw new ValidationError('The file has no tasks in it. Use the ClickUp export file.');
+  if (tasks.length > 500) throw new ValidationError('The file has more than 500 tasks.');
+  const seen = new Set();
+  for (const t of tasks) {
+    if (!t || typeof t !== 'object') throw new ValidationError('Every task in the file must be an object.');
+    if (typeof t.id !== 'string' || !/^[a-z0-9]{3,30}$/i.test(t.id)) throw new ValidationError('A task in the file has a missing or invalid ClickUp id.');
+    if (typeof t.name !== 'string' || !t.name.trim()) throw new ValidationError(`Task ${t.id} has no name.`);
+    if (seen.has(t.id)) throw new ValidationError(`Task ${t.id} appears twice.`);
+    if (t.custom_fields !== undefined && !Array.isArray(t.custom_fields)) throw new ValidationError(`Task ${t.id} has invalid custom fields.`);
+    for (const cf of t.custom_fields || []) {
+      if (!cf || typeof cf.name !== 'string') throw new ValidationError(`Task ${t.id} has a custom field with no name.`);
+    }
+    seen.add(t.id);
+  }
+  return tasks;
 }
 
 async function importFromClickUp(db, registry, { token, listId, user, fetchImpl }) {
@@ -111,4 +136,4 @@ async function importFromClickUp(db, registry, { token, listId, user, fetchImpl 
   return importTasks(db, registry, tasks, user);
 }
 
-module.exports = { mapTask, importTasks, importFromClickUp, fetchListTasks, readCustomField };
+module.exports = { mapTask, importTasks, parseExportFile, importFromClickUp, fetchListTasks, readCustomField };

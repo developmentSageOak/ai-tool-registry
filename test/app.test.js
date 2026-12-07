@@ -203,3 +203,31 @@ test('ClickUp import updates IT fields and leaves staff fields alone', async () 
   const { rows: n } = await ctx.db.pool.query(`SELECT show_on_dashboard FROM tools WHERE clickup_id = 'newtask'`);
   assert.equal(n[0].show_on_dashboard, false);
 });
+
+test('file import reads exported tasks, checks the file and needs an admin', async () => {
+  const cookie = await login();
+  const exported = { source: 'clickup', tasks: [
+    { id: '1dft1faphgh', name: 'ChatGPT Business', status: 'approved', markdown_description: 'Exported notes',
+      custom_fields: [
+        { name: 'Lane', type: 'drop_down', value: { id: 'x', name: 'Operational', orderindex: 0 } },
+        { name: 'Who May Use', type: 'labels', value: [{ id: 'y', label: 'ELT/Cabinet' }] },
+        { name: 'Annual Cost', type: 'currency', value: '18300' },
+        { name: 'Renewal Date', type: 'date', value: '1800187200000' },
+      ] },
+  ] };
+  assert.equal((await req('/api/admin/import/file', { method: 'POST', body: exported })).status, 401);
+  assert.equal((await req('/api/admin/import/file', { method: 'POST', cookie, body: { tasks: [] } })).status, 400);
+  assert.equal((await req('/api/admin/import/file', { method: 'POST', cookie, body: { tasks: [{ id: 'bad id!', name: 'x' }] } })).status, 400);
+  const r = await req('/api/admin/import/file', { method: 'POST', cookie, body: exported });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.updated, 1);
+  const { rows } = await ctx.db.pool.query(`SELECT lane, who_may_use, annual_cost, renewal_date, it_notes, status FROM tools WHERE clickup_id = '1dft1faphgh'`);
+  assert.equal(rows[0].lane, 'Operational');
+  assert.deepEqual(rows[0].who_may_use, ['ELT/Cabinet']);
+  assert.equal(rows[0].annual_cost, 18300);
+  assert.equal(rows[0].renewal_date, '2027-01-17');
+  assert.equal(rows[0].it_notes, 'Exported notes');
+  assert.equal(rows[0].status, 'Approved');
+  const again = await req('/api/admin/import/file', { method: 'POST', cookie, body: exported });
+  assert.equal(again.json.unchanged, 1);
+});

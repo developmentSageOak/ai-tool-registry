@@ -37,7 +37,8 @@ This app is the source of truth for the registry (decided Dec 7, 2026). The Clic
 4. Under the service's Networking settings, generate a domain. Set the healthcheck path to `/healthz`.
 5. Deploy. The app creates its tables and loads the starting data on first boot.
 6. Sign in at `/admin`, then delete `ADMIN_PASSWORD` from Railway (the account stays).
-7. Optional: set `CLICKUP_API_TOKEN` and run **Import** once to pull every IT field (cost, licensing, DPA, retention, links and notes) from ClickUp. The import matches on ClickUp task id and never touches staff dashboard fields or role access. Remove the token afterward.
+7. To fill the IT fields from ClickUp without giving the server a token, sign in as an admin, open **Import**, and upload a ClickUp export file (`{ "tasks": [...] }`, ClickUp task JSON with custom fields). Same matching and rules as below.
+8. Optional alternative: set `CLICKUP_API_TOKEN` and run **Import** once to pull every IT field (cost, licensing, DPA, retention, links and notes) from ClickUp. The import matches on ClickUp task id and never touches staff dashboard fields or role access. Remove the token afterward.
 
 Railway's start command is `npm start`. No build command is needed.
 

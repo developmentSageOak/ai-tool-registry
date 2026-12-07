@@ -8,7 +8,7 @@ const helmet = require('helmet');
 const { createDb } = require('./db');
 const { createRegistry } = require('./registry');
 const { createAuth } = require('./auth');
-const { importFromClickUp } = require('./clickup');
+const { importFromClickUp, importTasks, parseExportFile } = require('./clickup');
 const { FIELDS, STATUSES, ValidationError } = require('./fields');
 
 function loadConfig(env = process.env) {
@@ -83,7 +83,10 @@ async function createApp(config) {
     cookie: { httpOnly: true, sameSite: 'lax', secure: config.production, maxAge: 8 * 60 * 60 * 1000 },
   }));
 
-  app.use(express.json({ limit: '200kb' }));
+  // Export files from ClickUp can be larger than a normal admin save.
+  const jsonSmall = express.json({ limit: '200kb' });
+  const jsonLarge = express.json({ limit: '5mb' });
+  app.use((req, res, next) => (req.path === '/api/admin/import/file' ? jsonLarge : jsonSmall)(req, res, next));
 
   // CSRF guard: every state-changing API call must be a same-origin fetch with a JSON body.
   app.use('/api', (req, res, next) => {
@@ -184,6 +187,11 @@ async function createApp(config) {
     res.json(summary);
   }));
 
+  admin.post('/import/file', auth.requireAdmin, wrap(async (req, res) => {
+    const tasks = parseExportFile(req.body);
+    res.json(await importTasks(db, registry, tasks, who(req), 'ClickUp file import'));
+  }));
+
   admin.get('/users', auth.requireAdmin, wrap(async (req, res) => res.json(await auth.listUsers())));
   admin.post('/users', auth.requireAdmin, wrap(async (req, res) => res.status(201).json({ id: await auth.createUser(req.body || {}, who(req)) })));
   admin.put('/users/:id', auth.requireAdmin, wrap(async (req, res) => {
@@ -208,6 +216,7 @@ async function createApp(config) {
   app.use((err, req, res, next) => {
     if (err instanceof ValidationError) return res.status(400).json({ error: err.message });
     if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON' });
+    if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'File is too large' });
     const ref = crypto.randomBytes(4).toString('hex');
     console.error(`[${ref}]`, err);
     res.status(500).json({ error: `Something went wrong (ref ${ref})` });
